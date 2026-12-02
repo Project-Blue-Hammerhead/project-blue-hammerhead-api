@@ -1,35 +1,43 @@
-using Microsoft.AspNetCore.Mvc;
+using Blue.Hammerhead.Data;
 using Blue.Hammerhead.Domain.Catalog;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
-namespace Blue.Hammerhead.Api.Controllers
+namespace Blue.Hammerhead.Api
 {
     [ApiController]
     [Route("[controller]")]
     public class CatalogController : ControllerBase
     {
-        [HttpGet]
-        public IActionResult GetItems()
+        private readonly StoreContext _db;
+
+        public CatalogController(StoreContext db)
         {
-            var items = new List<Item>()
-            {
-                new Item("Shirt", "Ohio State shirt.", "Nike", 29.99m),
-                new Item("Shorts", "Ohio State shorts.", "Nike", 44.99m)
-            };
+            _db = db;
+        }
+
+        [HttpGet]
+        public IActionResult Get()
+        {
+            var items = _db.Items
+                .Include(item => item.Ratings)
+                .ToList();
 
             return Ok(items);
         }
 
         [HttpGet("{id:int}")]
-        public IActionResult GetItem(int id)
+        public IActionResult Get(int id)
         {
-            var item = new Item(
-                "Shirt",
-                "Ohio State shirt.",
-                "Nike",
-                29.99m
-            );
+            var item = _db.Items
+                .Include(item => item.Ratings)
+                .FirstOrDefault(item => item.Id == id);
 
-            item.Id = id;
+            if (item == null)
+            {
+                return NotFound();
+            }
 
             return Ok(item);
         }
@@ -37,39 +45,65 @@ namespace Blue.Hammerhead.Api.Controllers
         [HttpPost]
         public IActionResult Post(Item item)
         {
-            return Created("/catalog/42", item);
-        }
-
-        [HttpPost("{id:int}/ratings")]
-        public IActionResult PostRating(
-            int id,
-            [FromBody] Rating rating)
-        {
-            var item = new Item(
-                "Shirt",
-                "Ohio State shirt.",
-                "Nike",
-                29.99m
-            );
-
-            item.Id = id;
-            item.AddRating(rating);
+            _db.Items.Add(item);
+            _db.SaveChanges();
 
             return Ok(item);
         }
 
         [HttpPut("{id:int}")]
-        public IActionResult Put(
-            int id,
-            [FromBody] Item item)
+        public IActionResult Put(int id, Item item)
         {
-            return NoContent();
+            var existingItem = _db.Items.Find(id);
+
+            if (existingItem == null)
+            {
+                return NotFound();
+            }
+
+            existingItem.Name = item.Name;
+            existingItem.Description = item.Description;
+            existingItem.Brand = item.Brand;
+            existingItem.Price = item.Price;
+
+            _db.SaveChanges();
+
+            return Ok(existingItem);
         }
 
         [HttpDelete("{id:int}")]
+        [Authorize("delete:catalog")]
         public IActionResult Delete(int id)
         {
-            return NoContent();
+            var item = _db.Items.Find(id);
+
+            if (item == null)
+            {
+                return NotFound();
+            }
+
+            _db.Items.Remove(item);
+            _db.SaveChanges();
+
+            return Ok();
+        }
+
+        [HttpPost("{id:int}/ratings")]
+        public IActionResult PostRating(int id, Rating rating)
+        {
+            var item = _db.Items
+                .Include(item => item.Ratings)
+                .FirstOrDefault(item => item.Id == id);
+
+            if (item == null)
+            {
+                return NotFound();
+            }
+
+            item.Ratings.Add(rating);
+            _db.SaveChanges();
+
+            return Ok(rating);
         }
     }
 }

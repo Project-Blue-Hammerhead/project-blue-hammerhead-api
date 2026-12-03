@@ -18,3 +18,4 @@ From the repository root:
 dotnet restore
 dotnet build
 ```
+<!-- Lab 7 CI workflow test -->

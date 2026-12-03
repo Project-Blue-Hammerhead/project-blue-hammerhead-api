@@ -39,9 +39,12 @@ namespace Blue.Hammerhead.Api
             {
                 options.AddDefaultPolicy(builder =>
                 {
-                    builder.WithOrigins("http://localhost:3000")
-                        .AllowAnyHeader()
-                        .AllowAnyMethod();
+                    builder.WithOrigins(
+                        "http://localhost:3000",
+                        "https://project-blue-hammerhead-web-dyaycmbpcxcgekev.swedencentral-01.azurewebsites.net"
+                    )
+                    .AllowAnyHeader()
+                    .AllowAnyMethod();
                 });
             });
 

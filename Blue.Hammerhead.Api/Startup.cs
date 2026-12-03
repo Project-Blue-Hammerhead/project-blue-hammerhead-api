@@ -29,18 +29,22 @@ namespace Blue.Hammerhead.Api
                 ?? throw new ArgumentNullException("Auth0:Audience");
 
             services.AddDbContext<StoreContext>(options =>
-                options.UseSqlite(
-                    "Data Source=BlueHammerhead.sqlite",
+                options.UseSqlServer(
+                    Configuration.GetConnectionString("StoreConnection"),
                     b => b.MigrationsAssembly("Blue.Hammerhead.Api")
+                          .EnableRetryOnFailure()
                 ));
 
             services.AddCors(options =>
             {
                 options.AddDefaultPolicy(builder =>
                 {
-                    builder.WithOrigins("http://localhost:3000")
-                        .AllowAnyHeader()
-                        .AllowAnyMethod();
+                    builder.WithOrigins(
+                        "http://localhost:3000",
+                        "https://project-blue-hammerhead-web-dyaycmbpcxcgekev.swedencentral-01.azurewebsites.net"
+                    )
+                    .AllowAnyHeader()
+                    .AllowAnyMethod();
                 });
             });
 
